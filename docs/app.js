@@ -169,18 +169,10 @@ async function init() {
     `데이터: ${state.meta.first_draw_no}~${state.meta.last_draw_no}회차 `
     + `(${state.draws.length}회) · ${state.meta.generated} 기준`;
 
-  renderLatest();
   buildSectionGrid();
   buildRecGrid();
   buildChkGrid();
   runRecommend();
-}
-
-function renderLatest() {
-  const d = state.draws[state.draws.length - 1];
-  $('#latest').replaceChildren(
-    el('span', { class: 'lno' }, `${d.drawNo}회`),
-    ballRow(d.numbers, d.bonus, { small: true }));
 }
 
 // ---------------------------------------------------------------- 번호 그리드

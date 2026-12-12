@@ -6,7 +6,7 @@
  */
 'use strict';
 
-const VERSION = 'v4';
+const VERSION = 'v5';
 const SHELL_CACHE = `lotto-shell-${VERSION}`;
 const DATA_CACHE = `lotto-data-${VERSION}`;
 
