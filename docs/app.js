@@ -605,7 +605,11 @@ $('#btn-backtest').addEventListener('click', runBacktest);
 // ---------------------------------------------------------------- 서비스 워커
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => { /* 오프라인 캐시는 선택 기능 */ });
+    // updateViaCache:'none' — sw.js 자체를 HTTP 캐시에서 꺼내 쓰지 않게 한다.
+    // 이게 없으면 새 버전을 올려도 브라우저가 예전 sw.js 를 들고 있어 갱신이 늦는다.
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+      .then((reg) => { reg.update(); })
+      .catch(() => { /* 오프라인 캐시는 선택 기능 */ });
   });
 }
 
