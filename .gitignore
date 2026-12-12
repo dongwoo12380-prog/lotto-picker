@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 임시/캐시
+*.csv.tmp
+.DS_Store
+Thumbs.db
+
+# 에디터
+.idea/
+.vscode/
+
+# Claude Code 로컬 설정 (개인 권한 설정이라 공유하지 않음)
+.claude/settings.local.json

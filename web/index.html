@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로또 6/45 분석 &amp; 추천</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23fbc400'/><text x='16' y='22' font-size='16' text-anchor='middle' font-family='sans-serif' font-weight='bold'>45</text></svg>">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <h1 class="brand"><span class="brand-ball">45</span> 로또 분석 &amp; 추천</h1>
+    <div class="latest" id="latest">
+      <span class="muted">데이터 불러오는 중…</span>
+    </div>
+    <button class="btn ghost sm" id="btn-update" title="최신 회차 내려받기">갱신</button>
+  </div>
+</header>
+
+<nav class="tabs wrap" role="tablist">
+  <button class="tab active" data-tab="recommend" role="tab">번호 추천</button>
+  <button class="tab" data-tab="analyze" role="tab">통계 분석</button>
+  <button class="tab" data-tab="check" role="tab">번호 채점</button>
+  <button class="tab" data-tab="draws" role="tab">회차 조회</button>
+  <button class="tab" data-tab="backtest" role="tab">전략 검증</button>
+</nav>
+
+<main class="wrap">
+
+  <!-- ================= 추천 ================= -->
+  <section class="panel active" id="panel-recommend">
+    <div class="grid-2">
+      <div class="card">
+        <h2>추천 설정</h2>
+
+        <label class="field">
+          <span class="label">전략</span>
+          <select id="rec-strategy"></select>
+          <small class="hint" id="rec-strategy-desc"></small>
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span class="label">조합 수 <b id="rec-count-v">5</b>개</span>
+            <input type="range" id="rec-count" min="1" max="20" value="5">
+          </label>
+          <label class="field">
+            <span class="label">기준 최근 <b id="rec-recent-v">50</b>회차</span>
+            <input type="range" id="rec-recent" min="10" max="300" step="10" value="50">
+          </label>
+        </div>
+
+        <label class="field">
+          <span class="label">통계 반영 강도 <b id="rec-intensity-v">1.0</b></span>
+          <input type="range" id="rec-intensity" min="0" max="2" step="0.1" value="1">
+          <small class="hint">0이면 사실상 균등 추출, 2면 통계에 강하게 치우칩니다.</small>
+        </label>
+
+        <label class="check">
+          <input type="checkbox" id="rec-filter" checked>
+          <span>통계 필터 적용 <small class="hint">(합계·홀짝·구간·AC 등 역대 분포 기준)</small></span>
+        </label>
+
+        <label class="field">
+          <span class="label">난수 시드 <small class="hint">(비우면 매번 다른 결과)</small></span>
+          <input type="number" id="rec-seed" placeholder="예: 42">
+        </label>
+
+        <button class="btn primary block" id="btn-recommend">번호 추천받기</button>
+      </div>
+
+      <div class="card">
+        <h2>구간별 개수 지정</h2>
+        <label class="check">
+          <input type="checkbox" id="sec-enable">
+          <span>구간마다 뽑을 개수를 직접 정하기</span>
+        </label>
+
+        <div id="sec-body" hidden>
+          <label class="field">
+            <span class="label">구간 나누는 기준</span>
+            <select id="sec-mode"></select>
+          </label>
+          <div class="secgrid" id="sec-grid"></div>
+          <div class="sectotal" id="sec-total"></div>
+          <div class="btn-row">
+            <button class="btn ghost sm" id="btn-sec-clear">모두 0으로</button>
+            <button class="btn ghost sm" id="btn-sec-preset">2·3·1 배분</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>고정수 · 제외수</h2>
+        <p class="hint">번호를 누를 때마다 <b class="tag inc">고정</b> → <b class="tag exc">제외</b> → 해제 순으로 바뀝니다.</p>
+        <div class="numgrid" id="rec-grid"></div>
+        <div class="picked-summary">
+          <div><span class="tag inc">고정</span> <span id="rec-inc-list" class="muted">없음</span></div>
+          <div><span class="tag exc">제외</span> <span id="rec-exc-list" class="muted">없음</span></div>
+        </div>
+        <button class="btn ghost sm" id="btn-rec-reset">선택 초기화</button>
+      </div>
+    </div>
+
+    <div id="rec-result"></div>
+  </section>
+
+  <!-- ================= 분석 ================= -->
+  <section class="panel" id="panel-analyze">
+    <div class="card toolbar">
+      <label class="field inline">
+        <span class="label">핫/콜드 · 궁합수 기준 최근 <b id="an-recent-v">50</b>회차</span>
+        <input type="range" id="an-recent" min="10" max="300" step="10" value="50">
+      </label>
+      <button class="btn primary" id="btn-analyze">분석 실행</button>
+    </div>
+    <div id="an-result"></div>
+  </section>
+
+  <!-- ================= 채점 ================= -->
+  <section class="panel" id="panel-check">
+    <div class="grid-2">
+      <div class="card">
+        <h2>내 번호 6개</h2>
+        <div class="numgrid" id="chk-grid"></div>
+        <div class="picked-summary">
+          <div>선택 <b id="chk-count">0</b>/6 <span id="chk-list" class="muted"></span></div>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span class="label">채점할 회차 <small class="hint">(비우면 최신)</small></span>
+            <input type="number" id="chk-draw" placeholder="예: 1235">
+          </label>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-check">채점하기</button>
+          <button class="btn ghost sm" id="btn-chk-reset">초기화</button>
+        </div>
+      </div>
+      <div class="card" id="chk-result-card">
+        <h2>결과</h2>
+        <div id="chk-result"><p class="muted">번호 6개를 고르고 채점하기를 누르세요.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 회차 ================= -->
+  <section class="panel" id="panel-draws">
+    <div class="card toolbar">
+      <label class="field inline">
+        <span class="label">최근 <b id="dr-limit-v">20</b>회차</span>
+        <input type="range" id="dr-limit" min="5" max="200" step="5" value="20">
+      </label>
+      <button class="btn primary" id="btn-draws">불러오기</button>
+    </div>
+    <div id="dr-result"></div>
+  </section>
+
+  <!-- ================= 검증 ================= -->
+  <section class="panel" id="panel-backtest">
+    <div class="card">
+      <h2>전략 검증 (백테스트)</h2>
+      <p class="hint">
+        과거 각 회차 시점에서 <b>그 회차 직전까지의 데이터만</b> 써서 번호를 만든 뒤,
+        실제 당첨번호와 몇 개나 맞았는지 집계합니다.
+        무작위로 찍었을 때 기대 적중은 <b>0.8개</b>입니다.
+      </p>
+      <div class="field-row">
+        <label class="field">
+          <span class="label">검증 회차 <b id="bt-draws-v">30</b>회</span>
+          <input type="range" id="bt-draws" min="10" max="100" step="10" value="30">
+        </label>
+        <label class="field">
+          <span class="label">회차당 <b id="bt-tickets-v">10</b>장</span>
+          <input type="range" id="bt-tickets" min="5" max="30" step="5" value="10">
+        </label>
+      </div>
+      <button class="btn primary" id="btn-backtest">검증 실행</button>
+      <small class="hint" id="bt-note"></small>
+    </div>
+    <div id="bt-result"></div>
+  </section>
+
+</main>
+
+<footer class="wrap disclaimer">
+  <p>
+    로또 추첨은 매 회 서로 <b>독립적인 균등 확률 사건</b>입니다. 과거에 어떤 번호가 많이 나왔는지,
+    오래 안 나왔는지는 다음 회차 확률에 아무 영향이 없습니다.
+    1등 확률은 어떤 조합을 고르든 <b>1/8,145,060</b>으로 동일합니다.
+  </p>
+  <p class="muted">
+    이 도구의 통계 필터는 당첨 확률을 높이는 장치가 아니라, 인기 조합을 피해 당첨금 분할 인원을
+    줄이는 쪽에 가깝습니다. 「전략 검증」 탭에서 직접 확인해 보세요.
+    데이터 분석 학습·재미용으로 쓰시고, 구매는 감당 가능한 범위에서.
+  </p>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

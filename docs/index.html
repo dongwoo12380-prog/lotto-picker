@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>로또 6/45 분석 &amp; 추천</title>
+<meta name="description" content="역대 로또 6/45 당첨번호를 분석하고 최근 회차 통계로 번호를 추천하는 모바일 웹앱">
+
+<!-- PWA -->
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="로또 추천">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <h1 class="brand"><span class="brand-ball">45</span><span class="brand-text">로또 분석 &amp; 추천</span></h1>
+    <div class="latest" id="latest"><span class="muted">불러오는 중…</span></div>
+  </div>
+</header>
+
+<nav class="tabbar" role="tablist">
+  <button class="tab active" data-tab="recommend" role="tab">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><circle cx="16" cy="12" r="3.2"/><circle cx="9" cy="17" r="3.2"/></svg>
+    <span>추천</span>
+  </button>
+  <button class="tab" data-tab="analyze" role="tab">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="12" width="4" height="8" rx="1"/><rect x="10" y="7" width="4" height="13" rx="1"/><rect x="16" y="4" width="4" height="16" rx="1"/></svg>
+    <span>분석</span>
+  </button>
+  <button class="tab" data-tab="check" role="tab">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>채점</span>
+  </button>
+  <button class="tab" data-tab="draws" role="tab">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="3" rx="1.5"/><rect x="3" y="10.5" width="18" height="3" rx="1.5"/><rect x="3" y="16" width="18" height="3" rx="1.5"/></svg>
+    <span>회차</span>
+  </button>
+  <button class="tab" data-tab="backtest" role="tab">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18 L9 11 L13 14 L20 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>검증</span>
+  </button>
+</nav>
+
+<main class="wrap" id="main">
+
+  <!-- ================= 추천 ================= -->
+  <section class="panel active" id="panel-recommend">
+    <div class="card">
+      <h2>추천 설정</h2>
+
+      <label class="field">
+        <span class="label">전략</span>
+        <select id="rec-strategy"></select>
+        <small class="hint" id="rec-strategy-desc"></small>
+      </label>
+
+      <label class="field">
+        <span class="label">조합 수 <b id="rec-count-v">5</b>개</span>
+        <input type="range" id="rec-count" min="1" max="20" value="5">
+      </label>
+
+      <label class="field">
+        <span class="label">기준 최근 <b id="rec-recent-v">50</b>회차</span>
+        <input type="range" id="rec-recent" min="10" max="300" step="10" value="50">
+      </label>
+
+      <details class="more">
+        <summary>세부 설정</summary>
+        <label class="field">
+          <span class="label">통계 반영 강도 <b id="rec-intensity-v">1.0</b></span>
+          <input type="range" id="rec-intensity" min="0" max="2" step="0.1" value="1">
+          <small class="hint">0이면 사실상 균등 추출, 2면 통계에 강하게 치우칩니다.</small>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="rec-filter" checked>
+          <span>통계 필터 적용 <small class="hint">(합계·홀짝·구간·AC 등 역대 분포 기준)</small></span>
+        </label>
+        <label class="field">
+          <span class="label">난수 시드 <small class="hint">(비우면 매번 다른 결과)</small></span>
+          <input type="number" id="rec-seed" inputmode="numeric" placeholder="예: 42">
+        </label>
+      </details>
+
+      <button class="btn primary block" id="btn-recommend">번호 추천받기</button>
+    </div>
+
+    <div class="card">
+      <h2>구간별 개수 지정</h2>
+      <label class="check">
+        <input type="checkbox" id="sec-enable">
+        <span>구간마다 뽑을 개수를 직접 정하기</span>
+      </label>
+      <div id="sec-body" hidden>
+        <label class="field">
+          <span class="label">구간 나누는 기준</span>
+          <select id="sec-mode"></select>
+        </label>
+        <div class="secgrid" id="sec-grid"></div>
+        <div class="sectotal" id="sec-total"></div>
+        <div class="btn-row">
+          <button class="btn ghost sm" id="btn-sec-clear">모두 0으로</button>
+          <button class="btn ghost sm" id="btn-sec-preset">2·3·1 배분</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>고정수 · 제외수</h2>
+      <p class="hint">번호를 누를 때마다 <b class="tag inc">고정</b> → <b class="tag exc">제외</b> → 해제 순으로 바뀝니다.</p>
+      <div class="numgrid" id="rec-grid"></div>
+      <div class="picked-summary">
+        <div><span class="tag inc">고정</span> <span id="rec-inc-list" class="muted">없음</span></div>
+        <div><span class="tag exc">제외</span> <span id="rec-exc-list" class="muted">없음</span></div>
+      </div>
+      <button class="btn ghost sm" id="btn-rec-reset">선택 초기화</button>
+    </div>
+
+    <div id="rec-result"></div>
+  </section>
+
+  <!-- ================= 분석 ================= -->
+  <section class="panel" id="panel-analyze">
+    <div class="card">
+      <label class="field">
+        <span class="label">핫/콜드 · 궁합수 기준 최근 <b id="an-recent-v">50</b>회차</span>
+        <input type="range" id="an-recent" min="10" max="300" step="10" value="50">
+      </label>
+      <button class="btn primary block" id="btn-analyze">분석 실행</button>
+    </div>
+    <div id="an-result"></div>
+  </section>
+
+  <!-- ================= 채점 ================= -->
+  <section class="panel" id="panel-check">
+    <div class="card">
+      <h2>내 번호 6개</h2>
+      <div class="numgrid" id="chk-grid"></div>
+      <div class="picked-summary">
+        <div>선택 <b id="chk-count">0</b>/6 <span id="chk-list" class="muted"></span></div>
+      </div>
+      <label class="field">
+        <span class="label">채점할 회차 <small class="hint">(비우면 최신)</small></span>
+        <input type="number" id="chk-draw" inputmode="numeric" placeholder="예: 1253">
+      </label>
+      <div class="btn-row">
+        <button class="btn primary" id="btn-check">채점하기</button>
+        <button class="btn ghost sm" id="btn-chk-reset">초기화</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>결과</h2>
+      <div id="chk-result"><p class="muted">번호 6개를 고르고 채점하기를 누르세요.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= 회차 ================= -->
+  <section class="panel" id="panel-draws">
+    <div class="card">
+      <label class="field">
+        <span class="label">최근 <b id="dr-limit-v">20</b>회차</span>
+        <input type="range" id="dr-limit" min="5" max="200" step="5" value="20">
+      </label>
+      <button class="btn primary block" id="btn-draws">불러오기</button>
+    </div>
+    <div id="dr-result"></div>
+  </section>
+
+  <!-- ================= 검증 ================= -->
+  <section class="panel" id="panel-backtest">
+    <div class="card">
+      <h2>전략 검증 (백테스트)</h2>
+      <p class="hint">
+        과거 각 회차 시점에서 <b>그 회차 직전까지의 데이터만</b> 써서 번호를 만든 뒤,
+        실제 당첨번호와 몇 개나 맞았는지 집계합니다.
+        무작위로 찍었을 때 기대 적중은 <b>0.8개</b>입니다.
+      </p>
+      <label class="field">
+        <span class="label">검증 회차 <b id="bt-draws-v">30</b>회</span>
+        <input type="range" id="bt-draws" min="10" max="100" step="10" value="30">
+      </label>
+      <label class="field">
+        <span class="label">회차당 <b id="bt-tickets-v">10</b>장</span>
+        <input type="range" id="bt-tickets" min="5" max="30" step="5" value="10">
+      </label>
+      <button class="btn primary block" id="btn-backtest">검증 실행</button>
+      <div class="progress" id="bt-progress" hidden><div class="progress-fill" id="bt-progress-fill"></div></div>
+      <small class="hint" id="bt-note"></small>
+    </div>
+    <div id="bt-result"></div>
+  </section>
+
+  <footer class="disclaimer">
+    <p>
+      로또 추첨은 매 회 서로 <b>독립적인 균등 확률 사건</b>입니다. 과거에 어떤 번호가 많이 나왔는지,
+      오래 안 나왔는지는 다음 회차 확률에 아무 영향이 없습니다.
+      1등 확률은 어떤 조합을 고르든 <b>1/8,145,060</b>으로 동일합니다.
+    </p>
+    <p class="muted">
+      이 도구의 통계 필터는 당첨 확률을 높이는 장치가 아닙니다.
+      「전략 검증」 탭에서 직접 확인해 보세요.
+      데이터 분석 학습·재미용으로 쓰시고, 구매는 감당 가능한 범위에서.
+    </p>
+    <p class="muted" id="data-stamp"></p>
+  </footer>
+</main>
+
+
+<div class="toast" id="toast"></div>
+
+<script src="./engine.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
